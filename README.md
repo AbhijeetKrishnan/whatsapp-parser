@@ -78,3 +78,8 @@ what part the message.
 
 I make the fairly reasonable assumption that names do not contain `:`. This allows detection of a name as
 the string before the first `:`.
+
+## Tests
+
+Run `python -m unittest discover -s tests` from the repository root. The tests
+include a fictional export in `tests/demo.txt` and require no extra packages.
