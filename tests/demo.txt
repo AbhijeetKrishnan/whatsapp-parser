@@ -1,0 +1,6 @@
+Sample export with fictional participants
+2/29/24, 12:03 AM - Alex: First line, with a comma
+and a second line: café!
+2/29/24, 12:04 pm - Sam: <Media omitted>
+2/29/24, 1:15 PM - Alex added Sam
+2/29/24, 1:16 pm - Sam: "Hello"

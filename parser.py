@@ -35,11 +35,11 @@ class MessageType(Enum):
     GROUP_ICON_CHANGE = r"^(?P<name>[^:]+) changed this group's icon$"
     GROUP_ICON_DELETE = r"^(?P<name>[^:]+) deleted this group's icon$"
     ADDED = r"^(?P<name>[^:]+) added (?P<target>.+)$"
-    LEFT = r"^(?P<name>[^:]+) left$"
     YOU_LEFT = r"^You left$"
+    LEFT = r"^(?P<name>[^:]+) left$"
     REMOVED = r"^(?P<name>[^:]+) removed (?P<target>[^:]+)$"
-    SECURITY_CODE_CHANGE = r"^Your security code with (?P<name>.+) changed\. Tap to learn more\.$"
     SECURITY_CODE_CHANGE_ALL = r"^Your security code with all participants changed\. Tap to learn more\.$"
+    SECURITY_CODE_CHANGE = r"^Your security code with (?P<name>.+) changed\. Tap to learn more\.$"
     DISAPPEARING_ENABLE = r"^(?P<name>[^:]+) turned on disappearing messages\. All new messages will disappear from this chat (?P<num>\d+) (?P<period>days|hours) after they're sent\.$"
     DISAPPEARING_DISABLE = r"^(?P<name>[^:]+) turned off disappearing messages\.$"
     CALL_START = r"^(?P<name>[^:]+) started a call$"
@@ -71,6 +71,8 @@ def parse_match(m):
     mm = int(m["month"])
     dd = int(m["day"])
     hh = int(m["hour"])
+    if hh == 12 and m["time_of_day"].lower() == "am":
+        hh = 0
     if m["time_of_day"] in ["pm", "PM"] and hh < 12:
         hh += 12
     mins = int(m["minute"])
@@ -79,8 +81,9 @@ def parse_match(m):
     msg_type, match = detect_message_type(msg)
 
     dt = datetime.datetime(yyyy, mm, dd, hh, mins)
-    name = match.groupdict().get("name", "N/A")
-    contents = match.groupdict().get("contents", msg)
+    fields = match.groupdict() if match else {}
+    name = fields.get("name", "N/A")
+    contents = fields.get("contents", msg)
     return dt, name, contents, msg_type
 
 def get_records(input):
@@ -95,6 +98,8 @@ def get_records(input):
             m_prev = m_prev.groupdict()
             break
         i += 1
+    else:
+        return
 
     for line in input_lines[i + 1:]:
         m = record_pat.fullmatch(line)
