@@ -4,8 +4,11 @@ import argparse
 import csv
 import datetime
 import re
+import shutil
 import sys
+import tempfile
 from enum import Enum, unique
+from pathlib import Path
 
 DT_PREFIX = (
     r"^(?P<month>\d{1,2})"
@@ -123,26 +126,39 @@ def get_records(input):
 def parse_args():
     parser = argparse.ArgumentParser(
         prog="WhatsApp Chat Log Parser",
-        description="Converts an exported WhatsApp chat log into a CSV file for data analysis.",
+        description="Converts one or more exported WhatsApp chat logs into a single CSV file.",
     )
-    parser.add_argument('input', action='store', help="input filename to read WhatsApp chat records from")
-    parser.add_argument('output', action='store', help="output filename to write CSV file to")
-    return parser.parse_args()
+    parser.add_argument('inputs', metavar='input', type=Path, nargs='+', help="chat logs in the order to combine them")
+    parser.add_argument('output', type=Path, help="output filename to write CSV file to")
+    args = parser.parse_args()
+    for path in args.inputs:
+        if not path.is_file():
+            parser.error(f"expected a chat log file: {path}")
+        if args.output.exists() and path.samefile(args.output):
+            parser.error("the output file must be different from every input")
+    return args
 
 
 if __name__ == "__main__":
     args = parse_args()
-    
-    with open(args.input, 'r') as input_file:
-        input = input_file.read() # needs file to be loadable in memory
-    records = get_records(input)
-
-    with open(args.output, 'w', newline='') as output_file:
+    duplicate_names = len({path.name for path in args.inputs}) < len(args.inputs)
+    # Finish parsing every input before replacing an existing CSV.
+    with tempfile.TemporaryFile('w+', encoding='utf-8', newline='') as csv_file:
         fieldnames = ['datetime', 'name', 'message', 'message_type']
-        writer = csv.DictWriter(output_file, fieldnames=fieldnames, escapechar='\\')
+        if len(args.inputs) > 1:
+            fieldnames.append('source')
+        writer = csv.DictWriter(csv_file, fieldnames=fieldnames, escapechar='\\')
         writer.writeheader()
         num_rows = 0
-        for record in records:
-            writer.writerow(record)
-            num_rows += 1
+        for index, path in enumerate(args.inputs, start=1):
+            source = f'{index}: {path.name}' if duplicate_names else path.name
+            with path.open(encoding='utf-8-sig') as input_file:
+                for record in get_records(input_file.read()):
+                    if len(args.inputs) > 1:
+                        record['source'] = source
+                    writer.writerow(record)
+                    num_rows += 1
+        csv_file.seek(0)
+        with args.output.open('w', encoding='utf-8', newline='') as output_file:
+            shutil.copyfileobj(csv_file, output_file)
     print("Wrote {} rows to {}".format(num_rows, args.output))
