@@ -25,6 +25,19 @@ standard library, so `parser.py` can be run with any Python v3.10 or higher.
     uv run parser.py [INPUT] [OUTPUT]
     ```
 
+    To combine several chats, put the output filename last.
+
+    ```bash
+    uv run parser.py family.txt "Book club.txt" combined.csv
+    ```
+
+    The CSV contains one header and the messages from each file in argument order.
+    With multiple inputs, a `source` column records the filename without its directory.
+    If any filenames repeat, every source gets its input position as a prefix,
+    e.g. `2: chat.txt`. This keeps all sources distinct without exposing paths.
+    A single input keeps the original four columns. Filter by `source` before
+    calculating statistics for an individual chat.
+
 - Change the variable `DATA_FILE` in `stats.py` to match your CSV filename.
 - Open the analysis notebook with [marimo](https://marimo.io/) to view the analysis and perform your own:
 
